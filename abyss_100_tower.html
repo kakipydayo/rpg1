@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>深淵の100階塔</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b2940;--panel2:#243651;--gold:#f4c76b;--text:#f4f6fb;--muted:#a9b7ca;--red:#ff7373;--green:#70d6a1;--blue:#7cc8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#263b59 0,#101827 58%);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:16px 14px 30px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.logo{font-weight:900;font-size:20px;letter-spacing:.04em}.floor{color:var(--gold);font-weight:800}.panel{background:linear-gradient(145deg,#1d2c43,#172337);border:1px solid #3a4c68;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 8px 24px #0003}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#0e1929;border-radius:12px;padding:10px}.statline{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}.bar{height:9px;background:#34445b;border-radius:20px;overflow:hidden}.fill{height:100%;border-radius:20px;transition:width .25s}.hp{background:linear-gradient(90deg,#e95767,#ff9b83)}.mp{background:linear-gradient(90deg,#478de8,#8bceff)}
+.battle{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;text-align:center}.avatar{font-size:54px;line-height:1.25}.name{font-weight:800;font-size:16px;margin:4px}.sub{font-size:12px;color:var(--muted)}.enemybox{background:#111d2e;border-radius:14px;padding:12px 8px}.enemybox .bar{margin-top:8px}
+h2{font-size:15px;margin:0 0 10px;color:var(--gold)}.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.btn{border:1px solid #536985;background:#2a405e;color:white;border-radius:13px;padding:13px 8px;font-size:15px;font-weight:750;min-height:50px;touch-action:manipulation}.btn:active{transform:scale(.98);filter:brightness(1.2)}.btn:disabled{opacity:.35}.attack{background:#713b4b;border-color:#a75c6c}.defend{background:#31566a;border-color:#5b91ad}.magic{background:#493e79;border-color:#7966b9}.next{background:#80602c;border-color:#c69b4d}.utility{background:#29374a}.log{height:150px;overflow:auto;background:#0d1725;border-radius:12px;padding:10px;font-size:13px;line-height:1.65}.log p{margin:0 0 5px;border-bottom:1px solid #26354a;padding-bottom:4px}.good{color:var(--green)}.bad{color:var(--red)}.gold{color:var(--gold)}.spelllist{display:grid;grid-template-columns:1fr 1fr;gap:8px}.spell{background:#111d2e;border:1px solid #394b67;border-radius:11px;padding:9px;font-size:12px}.spell strong{display:block;font-size:14px;margin-bottom:3px}.footer{display:flex;gap:8px;flex-wrap:wrap}.footer .btn{flex:1}.small{font-size:11px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
+@media(min-width:600px){main{padding-top:24px}.avatar{font-size:68px}.log{height:180px}}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="logo">⚔️ 深淵の100階塔</div><div class="floor" id="floorLabel">第1階層</div></div>
+<section class="panel">
+ <div class="stats">
+  <div class="stat"><div class="statline"><b>主人公 HP</b><span id="hpText">100 / 100</span></div><div class="bar"><div class="fill hp" id="hpBar"></div></div></div>
+  <div class="stat"><div class="statline"><b>MP</b><span id="mpText">30 / 30</span></div><div class="bar"><div class="fill mp" id="mpBar"></div></div></div>
+ </div>
+ <div class="statline" style="margin:12px 2px 0"><span id="levelText">Lv.1</span><span id="playerStats">攻撃 12　防御 5</span><span id="expText">EXP 0</span></div>
+</section>
+<section class="panel battle">
+ <div><div class="avatar">🧙</div><div class="name">冒険者</div><div class="sub" id="heroStatus">準備万端</div></div>
+ <div class="enemybox"><div class="avatar" id="enemyIcon">🟢</div><div class="name" id="enemyName">スライム</div><div class="sub" id="enemyInfo">HP 30 / 30</div><div class="bar"><div class="fill hp" id="enemyBar"></div></div></div>
+</section>
+<section class="panel">
+ <h2>行動を選択</h2>
+ <div class="actions">
+  <button class="btn attack" id="attackBtn">⚔️ 攻撃</button>
+  <button class="btn defend" id="defendBtn">🛡️ 防御</button>
+  <button class="btn magic" id="spellBtn">✨ 呪文を選ぶ</button>
+  <button class="btn next" id="nextBtn" disabled>次の階層へ ▶</button>
+ </div>
+ <div id="spellArea" class="hidden" style="margin-top:12px"><h2>呪文（MPを消費）</h2><div class="spelllist" id="spellList"></div></div>
+</section>
+<section class="panel"><h2>冒険の記録</h2><div class="log" id="log" aria-live="polite"></div></section>
+<section class="panel">
+ <h2>習得済みの呪文</h2><div class="spelllist" id="knownSpells"></div>
+ <p class="small" style="margin:10px 0 0">10階層進むごとにレベルアップ。HP・MP全回復、能力値と最大値が上昇し、新しい呪文を習得します。進行状況はこの端末に自動保存されます。</p>
+</section>
+<div class="footer"><button class="btn utility" id="saveBtn">💾 保存</button><button class="btn utility" id="resetBtn">↻ 最初から</button></div>
+</main>
+<script>
+const spells=[
+ {name:"火球",cost:5,desc:"敵に大ダメージ",type:"damage",power:2.25,icon:"🔥"},
+ {name:"癒やし",cost:6,desc:"HPを大きく回復",type:"heal",power:0.38,icon:"💚"},
+ {name:"氷槍",cost:8,desc:"強力な魔法攻撃",type:"damage",power:3.0,icon:"❄️"},
+ {name:"守護壁",cost:8,desc:"次の攻撃を大幅軽減",type:"guard",power:0.75,icon:"🛡️"},
+ {name:"雷撃",cost:12,desc:"非常に強い魔法攻撃",type:"damage",power:4.0,icon:"⚡"},
+ {name:"大回復",cost:14,desc:"HPをほぼ半分回復",type:"heal",power:0.62,icon:"🌿"},
+ {name:"流星雨",cost:18,desc:"特大ダメージ",type:"damage",power:5.2,icon:"☄️"},
+ {name:"聖域",cost:18,desc:"HP回復＋防御",type:"sanctuary",power:0.35,icon:"✨"},
+ {name:"冥界砲",cost:24,desc:"極大魔法ダメージ",type:"damage",power:7.0,icon:"🌑"},
+ {name:"創世の光",cost:30,desc:"最大級の攻撃＋回復",type:"ultimate",power:9.0,icon:"🌟"}
+];
+const names=["スライム","森のコボルト","洞窟ネズミ","野盗","毒キノコ","骸骨兵","ゴブリン弓兵","沼地の蛙","灰色狼","岩トカゲ","火山バット","砂漠の盗賊","亡霊","大蜘蛛","オーク","氷の精","ミノタウロス","石像兵","ワイバーン","黒騎士","深海魚人","呪術師","砂嵐ゴーレム","吸血鬼","毒竜","雷獣","古代兵士","炎の巨人","死霊術師","双頭蛇","魔導機兵","雪原の王狼","サイクロプス","夢喰い","腐敗騎士","溶岩蟹","天空ハーピー","人食い花","幻影剣士","深淵の番人","竜人戦士","氷結魔導士","砂漠の王","大鎧虫","亡国の将軍","雷鳴竜","魔界猟犬","血の司祭","暴風巨鳥","黒曜ゴーレム","古竜の眷属","冥府の騎士","災厄の蛇","深紅の魔女","機械神兵","奈落の獣","凍土の巨人","星喰い","虚無の兵","堕天使","深淵竜","魔王軍団長","終末の番犬","幻惑の女王","煉獄公","天裂きの巨鳥","死の預言者","混沌ゴーレム","時喰らい","古の魔神","黒翼竜","奈落の王子","絶望の騎士","世界樹の捕食者","天界の処刑人","虚空の大蛇","滅びの巨人","深淵の巫女","終焉機神","冥王の右腕","原初の竜","星界の守護者","災禍の女帝","無限の捕食者","天魔将","世界の影","虚無竜王","終末の審判者","深淵の大公","創世喰らい","神殺し","絶対者","滅界の竜","時空の魔神","終焉の翼","深淵の皇帝","原初の混沌","塔の主"];
+const icons=["🟢","🐺","🐀","🗡️","🍄","💀","🏹","🐸","🐺","🦎","🦇","🏜️","👻","🕷️","👹","🧊","🐂","🗿","🐉","⚔️","🧜","🧙","🪨","🧛","🐲","🐅","🛡️","🔥","☠️","🐍","🤖","🐺","👁️","🌘","💀","🦀","🦅","🌺","🥷","🗝️","🐉","🧙","👑","🪲","🎖️","🐲","🐕","🩸","🦤","⚫","🐉","💀","🐍","🧙","🤖","👹","🧊","🌌","👤","😈","🐲","👿","🐕","👸","🔥","🦅","🔮","🗿","⏳","👹","🐉","👑","⚔️","🌳","👼","🐍","🗻","🧝","🤖","💀","🐲","🌠","👸","🦈","⚔️","🌑","🐉","⚖️","👑","🌌","🗡️","👑","🐲","⏳","🪽","👑","🌀","👑"];
+const base={floor:1,level:1,hp:100,maxHp:100,mp:30,maxMp:30,atk:12,def:5,exp:0,known:[],enemy:null,guard:0,won:false};
+let s=load();
+function enemyFor(f){let i=f-1,scale=1+(f-1)*0.105;return {floor:f,name:names[i],icon:icons[i]||"👾",maxHp:Math.round((25+i*2.7)*scale),hp:0,atk:Math.round((6+i*.55)*scale),def:Math.round((1+i*.13)*scale),exp:Math.round(10+i*2.3)}}
+function load(){try{let v=JSON.parse(localStorage.getItem("abyss100"));if(v&&v.floor>=1&&v.floor<=100)return {...base,...v}}catch(e){}return {...base}}
+function save(){localStorage.setItem("abyss100",JSON.stringify(s));log("進行状況を保存しました。","good")}
+function log(t,c=""){let el=document.getElementById("log"),p=document.createElement("p");p.className=c;p.textContent=t;el.prepend(p)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function startEnemy(){s.enemy=enemyFor(s.floor);s.enemy.hp=s.enemy.maxHp;s.won=false;s.guard=0;document.getElementById("nextBtn").disabled=true;render()}
+function render(){
+ let e=s.enemy;document.getElementById("floorLabel").textContent=`第${s.floor}階層 / 100`;
+ document.getElementById("hpText").textContent=`${s.hp} / ${s.maxHp}`;document.getElementById("mpText").textContent=`${s.mp} / ${s.maxMp}`;
+ document.getElementById("hpBar").style.width=100*s.hp/s.maxHp+"%";document.getElementById("mpBar").style.width=100*s.mp/s.maxMp+"%";
+ document.getElementById("levelText").textContent=`Lv.${s.level}`;document.getElementById("playerStats").textContent=`攻撃 ${s.atk}　防御 ${s.def}`;document.getElementById("expText").textContent=`EXP ${s.exp}`;
+ if(e){document.getElementById("enemyIcon").textContent=e.icon;document.getElementById("enemyName").textContent=e.name;document.getElementById("enemyInfo").textContent=`HP ${e.hp} / ${e.maxHp}　攻 ${e.atk}　守 ${e.def}`;document.getElementById("enemyBar").style.width=100*e.hp/e.maxHp+"%"}
+ document.getElementById("heroStatus").textContent=s.guard>0?"守護態勢":"戦闘中";
+ for(let id of ["attackBtn","defendBtn","spellBtn"])document.getElementById(id).disabled=s.won||s.floor>100;
+ document.getElementById("nextBtn").disabled=!s.won||s.floor>=100;
+ document.getElementById("spellList").innerHTML="";
+ s.known.forEach(i=>{let sp=spells[i],b=document.createElement("button");b.className="btn magic";b.innerHTML=`${sp.icon} ${sp.name}<br><small>MP ${sp.cost}</small>`;b.disabled=s.won||s.mp<sp.cost;b.onclick=()=>cast(i);document.getElementById("spellList").append(b)});
+ document.getElementById("knownSpells").innerHTML=s.known.length?s.known.map(i=>`<div class="spell"><strong>${spells[i].icon} ${spells[i].name}</strong>${spells[i].desc}・MP ${spells[i].cost}</div>`).join(""):'<div class="small">まだ呪文を覚えていない。10階層クリアで最初の呪文を習得！</div>';
+}
+function enemyTurn(){if(s.won)return;let e=s.enemy,raw=Math.max(1,e.atk-s.def),dmg=Math.max(1,Math.round(raw*(1-s.guard)));s.guard=0;s.hp=clamp(s.hp-dmg,0,s.maxHp);log(`${e.name}の攻撃！ ${dmg}ダメージ。`,"bad");if(s.hp<=0){s.hp=Math.max(1,Math.round(s.maxHp*.3));s.mp=Math.max(0,Math.round(s.maxMp*.25));log("力尽きた… その場で立て直した。HPとMPが一部回復。","bad")}render()}
+function damage(n,label){let e=s.enemy,d=Math.max(1,Math.round(n-e.def*.55));e.hp=clamp(e.hp-d,0,e.maxHp);log(`${label}！ ${d}ダメージ！`,"good");if(e.hp<=0){s.won=true;s.exp+=e.exp;log(`${e.name}を撃破！ EXP +${e.exp}`,"gold");if(s.floor===100)log("🎉 100階層踏破！塔を完全攻略した！","gold");document.getElementById("nextBtn").disabled=s.floor>=100}else enemyTurn();render()}
+function attack(){damage(s.atk*(.9+Math.random()*.25),"攻撃")}
+function defend(){s.guard=.68;log("身構えた！ 次の被ダメージを68%軽減。","good");enemyTurn()}
+function cast(i){let sp=spells[i];if(s.mp<sp.cost||s.won)return;s.mp-=sp.cost;let e=s.enemy;
+ if(sp.type==="damage")damage(s.atk*sp.power,sp.name);
+ else if(sp.type==="heal"){let h=Math.round(s.maxHp*sp.power);s.hp=clamp(s.hp+h,0,s.maxHp);log(`${sp.name}！ HPが${h}回復。`,"good");enemyTurn()}
+ else if(sp.type==="guard"){s.guard=sp.power;log(`${sp.name}！ 次の攻撃を大幅軽減。`,"good");enemyTurn()}
+ else if(sp.type==="sanctuary"){let h=Math.round(s.maxHp*sp.power);s.hp=clamp(s.hp+h,0,s.maxHp);s.guard=.55;log(`${sp.name}！ HPが${h}回復し、防御態勢。`,"good");enemyTurn()}
+ else if(sp.type==="ultimate"){let h=Math.round(s.maxHp*.22);s.hp=clamp(s.hp+h,0,s.maxHp);damage(s.atk*sp.power,sp.name);if(!s.won)log(`創世の光でHPが${h}回復！`,"good")}
+ render()}
+function nextFloor(){if(!s.won||s.floor>=100)return;s.floor++;if(s.floor%10===1){s.level++;s.maxHp+=15;s.maxMp+=5;s.atk+=3;s.def+=2;s.hp=s.maxHp;s.mp=s.maxMp;let idx=s.level-2;if(idx>=0&&idx<10){s.known.push(idx);log(`レベルアップ！ Lv.${s.level}。HP・MP全回復！能力値上昇、新呪文「${spells[idx].name}」を習得！`,"gold")}else log(`レベルアップ！ Lv.${s.level}。HP・MP全回復！`,"gold")}startEnemy();log(`第${s.floor}階層。${s.enemy.name}が現れた！`)}
+document.getElementById("attackBtn").onclick=attack;document.getElementById("defendBtn").onclick=defend;document.getElementById("spellBtn").onclick=()=>document.getElementById("spellArea").classList.toggle("hidden");document.getElementById("nextBtn").onclick=nextFloor;document.getElementById("saveBtn").onclick=save;
+document.getElementById("resetBtn").onclick=()=>{if(confirm("セーブデータを消して最初から始めますか？")){localStorage.removeItem("abyss100");s={...base};startEnemy();document.getElementById("log").innerHTML="";log("新たな冒険が始まった！")}};
+if(!s.enemy)startEnemy();else render();log(`第${s.floor}階層。${s.enemy.name}が現れた！`);if(s.level>1)log(`Lv.${s.level}で冒険を再開。`,"gold");
+</script></body></html>
